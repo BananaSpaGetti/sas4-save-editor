@@ -12,6 +12,24 @@ game.
 
 *The editor window (`sas4.bat`), opened on a synthetic profile written by `sas4_model.py generate` (level 42, money 125,000). Left: the Quick tab. Right: every value in the file.*
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.png">
+  <img alt="Architecture: the window and the command line share one edit engine, which uses the file format module, writes the save file and keeps backups" src="assets/architecture-light.png">
+</picture>
+
+Every edit goes through the same steps:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/workflow-dark.png">
+  <img alt="Workflow: close the game, back up, edit, check the checksum, write and read back" src="assets/workflow-light.png">
+</picture>
+
+The part of `apply_edits` that does it. Nothing is written unless every step before it worked:
+
+![Code: apply_edits in tools/sas4.py reads, backs up, edits, verifies and writes the save](assets/code.png)
+
 ## Requirements
 
 There are two ways to run the command line, and they need different things.
