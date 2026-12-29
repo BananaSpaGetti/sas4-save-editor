@@ -30,6 +30,50 @@ The part of `apply_edits` that does it. Nothing is written unless every step bef
 
 ![Code: apply_edits in tools/sas4.py reads, backs up, edits, verifies and writes the save](assets/code.png)
 
+<details>
+<summary>Show the code to copy</summary>
+
+Lines 442 to 475 of [`tools/sas4.py`](tools/sas4.py):
+
+```python
+try:
+    with open(file_path, "rb") as handle:
+        raw = handle.read()
+except OSError as problem:
+    return False, None, "could not read %s (%s) -- nothing written" % (file_path, problem)
+try:
+    saved = backup(file_path)
+except OSError as problem:
+    # Every window and command writes through here, so refusing in one place is what
+    # keeps a failed backup from becoming a traceback in three different UIs.
+    return False, None, ("could not write a backup (%s) -- nothing written.\n"
+                         "Backups go to %s" % (problem, BACKUPS))
+plain = dgdata.decode(raw)
+for path, value in plan:
+    document = json.loads(plain)          # each replacement moves the next anchor
+    try:
+        anchor, old_length = anchor_for(document, plain, path)
+    except (KeyError, IndexError, TypeError, ValueError) as problem:
+        # A path that is not in this save raises KeyError out of the walk, not
+        # ValueError; catching only the latter turned a mistyped field into a traceback
+        # in whichever window asked for it. Nothing has been written at this point, so
+        # the file is still whole.
+        return False, saved, "aborted at %s: %s -- nothing written" % (path, problem)
+    replacement = anchor[:-old_length] + json.dumps(value, separators=(",", ":"),
+                                                    ensure_ascii=False).encode("utf-8")
+    plain = plain.replace(anchor, replacement, 1)
+
+built = dgdata.encode(plain)
+_, _, ok = dgdata.verify(built)
+if not ok:
+    return False, saved, "the rebuilt file does not verify -- nothing written"
+try:
+    with open(file_path, "wb") as handle:
+        handle.write(built)
+```
+
+</details>
+
 ## Requirements
 
 There are two ways to run the command line, and they need different things.
